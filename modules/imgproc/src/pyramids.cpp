@@ -1307,10 +1307,6 @@ static bool ipp_pyrdown( InputArray _src, OutputArray _dst, const Size& _dsz, in
                 void   *state     = NULL;//?
                 IppiSize srcRoi = { src.cols, src.rows };
                 IppiSize dstRoi = { dst.cols, dst.rows };
-                //printf("src size = {%u, %u}\n", srcRoi.height, srcRoi.width);
-                printf("src cols = %d\n", src.cols);
-                printf("src rows = %d\n", src.rows);
-                //printf("dst size = {%u, %u}\n", dstRoi.height, dstRoi.width);
                 Ipp32f rate = 2.0;//?
                 int kernelSize = 5;
                 Ipp32f kernel[kernelSize] = { 1.f/16.f, 4.f/16.f, 6.f/16.f, 4.f/16.f, 1.f/16.f };//Ipp16s for other types????
@@ -1336,9 +1332,13 @@ static bool ipp_pyrdown( InputArray _src, OutputArray _dst, const Size& _dsz, in
                     if (ok >= 0)
                     {
                         CV_IMPL_ADD(CV_IMPL_IPP);
+                        ippFree(pStateBuf);
+                        ippFree(pBuffer);
                         return true;
                     }
                 }
+                ippFree(pStateBuf);
+                ippFree(pBuffer);
             }
         }
     }
@@ -1497,7 +1497,7 @@ static bool ipp_pyrup( InputArray _src, OutputArray _dst, const Size& _dsz, int 
     Mat src = _src.getMat();
     _dst.create( dsz, src.type() );
     Mat dst = _dst.getMat();
-    // int depth = src.depth();
+    int depth = src.depth();
 
     {
         bool isolated = (borderType & BORDER_ISOLATED) != 0;
@@ -1531,10 +1531,11 @@ static bool ipp_pyrup( InputArray _src, OutputArray _dst, const Size& _dsz, int 
                 void   *state     = NULL;//?
                 Ipp32f rate = 2.0;//?
                 int kernelSize = 5;//?
-                Ipp32f kernel[kernelSize] = { 1.f, 4.f, 6.f, 4.f, 1.f };//*4! Ipp32f or Ipp16s?
+                Ipp32f kernelFloat[kernelSize] = { 1.f, 4.f, 6.f, 4.f, 1.f };
+                Ipp16s kernel16s[kernelSize] = { 1, 4, 6, 4, 1 };
                 IppiSize srcRoi = { src.cols, src.rows };
                 IppiSize dstRoi = { dst.cols, dst.rows };
-                // IppDataType dataType = depth == CV_8U ? ipp8u : ipp32f;
+                void * kernel = depth == CV_8U ? (void*)kernel16s : (void*)kernelFloat;
                 CV_SUPPRESS_DEPRECATED_START
                 IppStatus ok = pyrUpGetSizeFunc(dstRoi, rate, kernelSize, &pStateSize);
                 pStateBuf = (Ipp8u*)CV_IPP_MALLOC(pStateSize);
@@ -1548,15 +1549,36 @@ static bool ipp_pyrup( InputArray _src, OutputArray _dst, const Size& _dsz, int 
                     //                           type == CV_8UC3 ? (IppiPyramidState) IppiPyramidUpState_8u_C3R :
                     //                           type == CV_32FC1 ? (IppiPyramidState) IppiPyramidUpState_32f_C1R :
                     //                           type == CV_32FC3 ? (IppiPyramidState) IppiPyramidUpState_32f_C3R : 0;//to initialize state????
+                    
+                    // uchar *srcData = src.data;
+                    // for(int i = 0; i < src.rows; i++, srcData += src.step){
+                    //     for(int j = 0; j < src.cols; j++)    
+                    //     {
+                    //         printf("%d ", ((uchar*)srcData)[j]);
+                    //     }
+                    //     printf("\n");
+                    // }
                     ok = pyrUpFunc(src.data, (int) src.step, srcRoi, dst.data, (int) dst.step, dstRoi, state);
+                    // printf("###############DST#############");
+                    // uchar *dstData = dst.data;
+                    // for(int i = 0; i < dst.rows; i++, dstData += dst.step){
+                    //     for(int j = 0; j < dst.cols; j++)    
+                    //     {
+                    //         printf("%d ", ((uchar*)dstData)[j]);
+                    //     }
+                    //     printf("\n");
+                    // }
+
                     // ippsFree(buffer);
 
                     if (ok >= 0)
                     {
                         CV_IMPL_ADD(CV_IMPL_IPP);
+                        ippFree(pStateBuf);
                         return true;
                     }
                 }
+                ippFree(pStateBuf);
             }
         }
     }
@@ -1583,7 +1605,7 @@ void cv::pyrUp( InputArray _src, OutputArray _dst, const Size& _dsz, int borderT
     _dst.create( dsz, src.type() );
     Mat dst = _dst.getMat();
     int depth = src.depth();
-
+    //printf("depth=%d\n", depth);
     CALL_HAL(pyrUp, cv_hal_pyrup, src.data, src.step, src.cols, src.rows, dst.data, dst.step, dst.cols, dst.rows, depth, src.channels(), borderType);
 
 #ifdef HAVE_IPP

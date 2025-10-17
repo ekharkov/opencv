@@ -1148,8 +1148,8 @@ void CV_PyramidBaseTest::get_test_array_types_and_sizes( int test_case_idx,
                                                          vector<vector<Size> >& sizes,
                                                          vector<vector<int> >& types )
 {
-    const int channels[] = {1/* , 3, 4 */};
-    const int depthes[] = {/* CV_8U, CV_16S, CV_16U,  */CV_32F};
+    const int channels[] = {1 , 3, 4 };
+    const int depthes[] = { CV_8U, CV_16S, CV_16U,  CV_32F};
 
     RNG& rng = ts->get_rng();
     CvSize sz = {0, 0};
@@ -1317,6 +1317,15 @@ void CV_PyramidUpTest::prepare_to_validation( int /*test_case_idx*/ )
     cvtest::filter2D(temp, dst, dst.depth(),
                      kernel, Point(kernel.cols/2, kernel.rows/2),
                      0, BORDER_REFLECT_101);
+    // printf("###############RefGsd##################");
+    // uchar *dstData = dst.data;
+    // for(int i = 0; i < dst.rows; i++, dstData += dst.step){
+    //     for(int j = 0; j < dst.cols; j++)    
+    //     {
+    //         printf("%d ", ((uchar*)dstData)[j]);
+    //     }
+    //     printf("\n");
+    // }
 }
 
 
