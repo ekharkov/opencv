@@ -1274,6 +1274,7 @@ static bool ipp_pyrdown( InputArray _src, OutputArray _dst, const Size& _dsz, in
     Mat src = _src.getMat();
     _dst.create( dsz, src.type() );
     Mat dst = _dst.getMat();
+    int depth = src.depth();
     {
         bool isolated = (borderType & BORDER_ISOLATED) != 0;
         int borderTypeNI = borderType & ~BORDER_ISOLATED;
@@ -1309,10 +1310,10 @@ static bool ipp_pyrdown( InputArray _src, OutputArray _dst, const Size& _dsz, in
                 IppiSize dstRoi = { dst.cols, dst.rows };
                 Ipp32f rate = 2.0;//?
                 int kernelSize = 5;
-                Ipp32f kernel[kernelSize] = { 1.f/16.f, 4.f/16.f, 6.f/16.f, 4.f/16.f, 1.f/16.f };//Ipp16s for other types????
+                Ipp32f kernel32f[kernelSize] = { 1.f/16.f, 4.f/16.f, 6.f/16.f, 4.f/16.f, 1.f/16.f };//Ipp16s for other types????
+                Ipp16s kernel16s[kernelSize] = { 1, 4, 6, 4, 1 };
+                void * kernel = depth == CV_8U ? (void*)kernel16s : (void*)kernel32f;
 
-                CV_SUPPRESS_DEPRECATED_START//here or below?
-                // IppStatus ok = ippiPyrDownGetBufSize_Gauss5x5(srcRoi.width, dataType, src.channels(), &bufferSize);
                 IppStatus ok = pyrDownGetSizeFunc(srcRoi, rate, kernelSize, &pStateSize, &pBufSize);
                 if (pBufSize<0) printf("pBufSize negative;");
                 //printf("IppStatusGetSize = %d\n", ok );
@@ -1323,7 +1324,6 @@ static bool ipp_pyrdown( InputArray _src, OutputArray _dst, const Size& _dsz, in
 
                 ok = pyrDownInitFunc(&state, srcRoi, rate, kernel, kernelSize, IPPI_INTER_LINEAR, pStateBuf, pBuffer);//state?
 
-                CV_SUPPRESS_DEPRECATED_END
                 if (ok >= 0)
                 {
                     // Ipp8u* buffer = ippsMalloc_8u_L(pBufSize);//_L?????
